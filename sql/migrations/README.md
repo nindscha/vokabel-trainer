@@ -13,11 +13,11 @@ Schema-Änderungen für Supabase (PostgreSQL) liegen hier als nummerierte, einma
 
 ## Regeln
 
-- Die Datenbank ist die führende Quelle. `data/vokabeln.json` ist nur ein Offline-Fallback und wird aus der Tabelle `words` erzeugt.
+- Die Datenbank ist die einzige Vokabelquelle. Offline nutzt die App den zuletzt geladenen Stand aus `localStorage`.
 - Neue Änderungen als neue Datei mit der nächsten Nummer anlegen (`0003_…sql`). Bestehende Dateien nicht mehr ändern, wenn sie angewendet wurden.
 - Jede Datei muss auf einer leeren Datenbank in Reihenfolge laufen und auf einer bestehenden Datenbank nichts kaputt machen.
 - Neue Tabellen immer mit RLS (`enable row level security`) und passenden Policies anlegen.
-- Nach jeder Migration `sql/seed_words.sql` und `data/vokabeln.json` abgleichen, falls sich Vokabeln geändert haben.
+- Nach jeder Migration `sql/seed_words.sql` abgleichen, falls sich Vokabeln geändert haben.
 
 ## Anwenden
 

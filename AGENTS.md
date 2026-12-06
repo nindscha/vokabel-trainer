@@ -7,7 +7,7 @@ Statische Vanilla-JS-PWA, kein Build, keine Tests, keine Module. Sprache der UI 
 - `js/app.js` (`App`) steuert Ansichten (`showView`), Quiz und Karteikarten. `js/family.js` (`Family`) rendert Konto/Familie/Fortschritt. `js/logic.js` (`Logic`) enthält reine Regeln ohne DOM: Antwortprüfung, Mischen, Wiederholungsauswahl, Statistik (Lernstand, Serie, Wochenziel, Kalender, Wochenübersicht, Verlauf). „Sicher“ heißt: mindestens 3 richtig bei mindestens 70 % Quote **oder** zuletzt 3-mal in Folge richtig (`progress.streak`, falsch setzt auf 0). Nach 14 Tagen ohne Übung wird „sicher“ zu „auffrischen“ (`Logic.wordLevel(stats, today)`); ohne `today` verfällt nichts. `js/stats.js` (`Stats`) baut daraus die Statistik-Karten für Kinder- und Elternansicht.
 - Fortschritt liegt lokal in `localStorage` (`vokabel_progress`, Besitzer in `vokabel_progress_owner`). In die Cloud wird nur mit Kind-Anmeldung geschrieben (`DataService.syncChildProgress`).
 - Abgeschlossene Runden (bis zur Ergebnisseite) landen in der Tabelle `rounds`, offline zuerst in der Warteschlange `vokabel_rounds_pending`. Sie wird bei jedem `syncChildProgress` hochgeladen; die `id` erzeugt der Browser, doppeltes Hochladen ist unschädlich.
-- Vokabeln kommen aus Supabase (`words`), Fallback `data/vokabeln.json`.
+- Vokabeln kommen aus Supabase (`words`), alle Wochen in einer Abfrage. Der zuletzt geladene Stand liegt in `localStorage` (`vokabel_words_cache`) und wird ohne Verbindung genutzt.
 
 ## Konventionen
 - Kein `innerHTML` mit Daten. DOM per `createElement`/`textContent` bauen (siehe `Dom.h()` in `js/dom.js`).
@@ -24,7 +24,7 @@ Statische Vanilla-JS-PWA, kein Build, keine Tests, keine Module. Sprache der UI 
 - Jeder Kind-Beitritt legt einen neuen anonymen Benutzer an. Ein `pg_cron`-Job (`0005`) löscht täglich anonyme Benutzer ohne Sitzung (nach Abmelden oder fehlgeschlagenem Beitritt), sobald sie älter als 1 Tag sind.
 - Der Publishable Key im Client ist öffentlich gedacht. Keine Secret- oder Service-Keys einchecken.
 - Schemaänderungen als neue nummerierte Datei in `sql/migrations/` anlegen (siehe [sql/migrations/README.md](sql/migrations/README.md)). Bestehende Migrationen nicht mehr ändern.
-- Die Datenbank ist die führende Vokabelquelle. `data/vokabeln.json` und `sql/seed_words.sql` daraus neu erzeugen, wenn sich Vokabeln ändern.
+- Die Datenbank ist die einzige Vokabelquelle. `sql/seed_words.sql` daraus neu erzeugen, wenn sich Vokabeln ändern.
 
 ## Fallstricke
 - Alte `progress`-Zeilen ohne `child_id` sind für die App unsichtbar.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vokabel-trainer-v21';
+const CACHE_NAME = 'vokabel-trainer-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,6 @@ const ASSETS = [
   './js/logic.js',
   './js/stats.js',
   './js/family.js',
-  './data/vokabeln.json',
   './manifest.json'
 ];
 const ASSET_PATHS = new Set(
