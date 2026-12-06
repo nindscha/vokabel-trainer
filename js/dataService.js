@@ -8,90 +8,83 @@ const DataService = (() => {
     'id, child_id, played_on, finished_at, mode, direction, week, is_retry, word_count, correct, wrong';
   const supabase = Backend.client;
 
-  let cachedWeeks = null;
-  const cachedWordsByWeek = {};
+  const WORDS_KEY = 'vokabel_words_cache';
 
-  // Lokale JSON-Datei als Fallback laden
-  async function loadLocalJson() {
+  // Wochen mit ihren Vokabeln: [{ week, words: [{ en, de }] }]
+  let wordsPromise = null;
+
+  function groupByWeek(rows) {
+    const map = new Map();
+    rows.forEach(({ week, en, de }) => {
+      if (!map.has(week)) map.set(week, { week, words: [] });
+      map.get(week).words.push({ en, de });
+    });
+    return Array.from(map.values()).sort((a, b) => a.week - b.week);
+  }
+
+  function readCachedWords() {
     try {
-      const res = await fetch('data/vokabeln.json?t=' + Date.now(), { cache: 'no-cache' });
-      return await res.json();
+      const weeks = JSON.parse(localStorage.getItem(WORDS_KEY) || '[]');
+      return Array.isArray(weeks) ? weeks : [];
     } catch (e) {
-      return { weeks: [] };
+      return [];
     }
   }
 
-  // Alle Wochen laden (Supabase zuerst, Fallback auf JSON)
-  async function getWeeks() {
-    if (cachedWeeks) return cachedWeeks;
-
+  // Alle Vokabeln aus Supabase laden und für offline merken,
+  // ohne Verbindung den zuletzt geladenen Stand nehmen
+  async function fetchAllWeeks() {
     if (supabase) {
       try {
         const { data, error } = await supabase
           .from('words')
-          .select('week')
-          .order('week', { ascending: true });
-
-        if (!error && data && data.length > 0) {
-          const map = {};
-          data.forEach(row => {
-            if (!map[row.week]) {
-              map[row.week] = { week: row.week, wordCount: 0 };
-            }
-            map[row.week].wordCount++;
-          });
-          cachedWeeks = Object.values(map);
-          return cachedWeeks;
-        }
-      } catch (err) {
-        console.warn('Supabase getWeeks error, using local fallback:', err);
-      }
-    }
-
-    // Fallback: vokabeln.json
-    const localData = await loadLocalJson();
-    cachedWeeks = localData.weeks.map(w => ({
-      week: w.week,
-      wordCount: w.words.length
-    }));
-    return cachedWeeks;
-  }
-
-  // Vokabeln einer bestimmten Woche laden
-  async function getWords(week) {
-    if (cachedWordsByWeek[week]) return cachedWordsByWeek[week];
-
-    if (supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('words')
-          .select('en, de')
-          .eq('week', week)
+          .select('week, en, de')
+          .order('week', { ascending: true })
           .order('id', { ascending: true });
 
         if (!error && data && data.length > 0) {
-          cachedWordsByWeek[week] = data;
-          return data;
+          const weeks = groupByWeek(data);
+          try {
+            localStorage.setItem(WORDS_KEY, JSON.stringify(weeks));
+          } catch (e) { /* Speicher voll: nur ohne Offline-Kopie weiter */ }
+          return weeks;
         }
+        if (error) console.warn('Supabase words error, using offline copy:', error);
       } catch (err) {
-        console.warn('Supabase getWords error, using local fallback:', err);
+        console.warn('Supabase words error, using offline copy:', err);
       }
     }
-
-    // Fallback: vokabeln.json
-    const localData = await loadLocalJson();
-    const found = localData.weeks.find(w => w.week === week);
-    const words = found ? found.words : [];
-    cachedWordsByWeek[week] = words;
-    return words;
+    return readCachedWords();
   }
 
-  // Alle Vokabeln aller Wochen laden, jeweils mit Wochenangabe
+  function loadAllWeeks() {
+    if (!wordsPromise) {
+      wordsPromise = fetchAllWeeks().then(weeks => {
+        // Leeres Ergebnis nicht festhalten, damit ein späterer Aufruf es erneut versucht
+        if (weeks.length === 0) wordsPromise = null;
+        return weeks;
+      });
+    }
+    return wordsPromise;
+  }
+
+  // Alle Wochen mit Anzahl der Vokabeln
+  async function getWeeks() {
+    const weeks = await loadAllWeeks();
+    return weeks.map(w => ({ week: w.week, wordCount: w.words.length }));
+  }
+
+  // Vokabeln einer bestimmten Woche
+  async function getWords(week) {
+    const weeks = await loadAllWeeks();
+    const found = weeks.find(w => w.week === week);
+    return found ? found.words : [];
+  }
+
+  // Alle Vokabeln aller Wochen, jeweils mit Wochenangabe
   async function getAllWords() {
-    const weeks = await getWeeks();
-    const lists = await Promise.all(weeks.map(w => getWords(w.week)));
-    return lists.flatMap((words, i) =>
-      words.map(w => ({ week: weeks[i].week, en: w.en, de: w.de })));
+    const weeks = await loadAllWeeks();
+    return weeks.flatMap(w => w.words.map(({ en, de }) => ({ week: w.week, en, de })));
   }
 
   // Fortschritt einer Woche laden

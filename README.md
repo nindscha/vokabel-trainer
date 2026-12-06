@@ -44,7 +44,6 @@ GitHub Pages aus `main`. Arbeit auf `develop`, Übernahme per Pull Request.
 | `js/stats.js` | Statistik-Karten für Kinder- und Elternansicht |
 | `js/family.js` | UI für Konto, Familie, Kinder, Fortschritt |
 | `sw.js`, `manifest.json`, `icons/` | PWA und Offline-Cache |
-| `data/vokabeln.json` | Offline-Vokabeln |
 | `sql/migrations/` | Datenbank-Migrationen (`0001`–`0004`, Anleitung) |
 | `sql/seed_words.sql` | Vokabeln für `words` |
 
